@@ -1,0 +1,44 @@
+# -*- coding: utf-8 -*-
+import os
+import numpy as np
+import tensorflow as tf
+from tensorflow.keras.utils import load_img, img_to_array
+from tensorflow.keras.applications.vgg16 import preprocess_input
+
+MODEL_PATH = "dogs_cats_VGG_style.h5"
+TEST_DIR = r"C:\Users\User\Downloads\data\test"
+
+  # ✅這個才是你目前的資料位置
+IMG_SIZE = (224, 224)
+THRESH = 0.5
+
+
+# 類別對應 (如果訓練資料夾順序是 cats=0, dogs=1)
+idx_to_class = {0: "Cat 😺", 1: "Dog 🐶"}
+
+# 載入模型
+model = tf.keras.models.load_model(MODEL_PATH, compile=False)
+print(f"✅ Model loaded: {MODEL_PATH}")
+
+# 取得 test 裡全部照片
+image_files = [f for f in os.listdir(TEST_DIR) if f.lower().endswith(('.jpg','.jpeg','.png'))]
+
+if not image_files:
+    print("⚠️ test 資料夾裡沒有找到圖片！")
+    exit()
+
+for file_name in image_files:
+    img_path = os.path.join(TEST_DIR, file_name)
+
+    img = load_img(img_path, target_size=IMG_SIZE)
+    x = img_to_array(img)
+    x = np.expand_dims(x, axis=0)
+    x = preprocess_input(x)
+
+    # 推論
+    prob = model.predict(x, verbose=0)[0][0]
+    pred_idx = int(prob >= THRESH)
+    pred_name = idx_to_class[pred_idx]
+    confidence = prob if pred_idx == 1 else (1 - prob)
+
+    print(f"{file_name} -> {pred_name} | Confidence: {confidence*100:.2f}%")
